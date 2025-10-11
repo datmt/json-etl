@@ -3,7 +3,6 @@ import { MakerSquirrel } from "@electron-forge/maker-squirrel";
 import { MakerZIP } from "@electron-forge/maker-zip";
 import { MakerDeb } from "@electron-forge/maker-deb";
 import { MakerRpm } from "@electron-forge/maker-rpm";
-import { MakerFlatpak } from "@electron-forge/maker-flatpak";
 import { PublisherGithub } from "@electron-forge/publisher-github";
 import { VitePlugin } from "@electron-forge/plugin-vite";
 import { FusesPlugin } from "@electron-forge/plugin-fuses";
@@ -23,19 +22,14 @@ const config: ForgeConfig = {
     }),
     // macOS (ZIP for portable)
     new MakerZIP({}, ["darwin"]),
-    // Linux (Flatpak - universal across all distributions)
-    new MakerFlatpak({
-      name: "json-etl",
-      icon: "./assets/icon.png",
-    }),
-    // Linux (Deb for Ubuntu/Debian)
+    // Linux (Deb for Debian/Ubuntu based)
     new MakerDeb({
       options: {
         name: "json-etl",
         icon: "./assets/icon.png",
       },
     }),
-    // Linux (RPM for RedHat/Fedora)
+    // Linux (RPM for RedHat/Fedora/Arch based)
     new MakerRpm({
       options: {
         name: "json-etl",

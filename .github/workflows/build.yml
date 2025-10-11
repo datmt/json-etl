@@ -60,8 +60,7 @@ jobs:
         if: matrix.os == 'ubuntu-latest'
         run: |
           sudo apt-get update
-          sudo apt-get install -y flatpak flatpak-builder binutils
-          flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
+          sudo apt-get install -y dpkg fakeroot rpm
 
       - name: Build application
         run: npm run make
