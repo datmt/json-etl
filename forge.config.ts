@@ -18,7 +18,7 @@ const config: ForgeConfig = {
     // Windows (installer and portable)
     new MakerSquirrel({
       name: "json-etl",
-      setupIcon: "./assets/icon.ico",
+      setupIcon: "./assets/icon.png",
     }),
     // macOS (ZIP for portable)
     new MakerZIP({}, ["darwin"]),
