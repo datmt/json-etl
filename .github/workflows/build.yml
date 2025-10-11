@@ -78,24 +78,8 @@ jobs:
             echo "Creating release v${{ needs.extract-version.outputs.version }}..."
             gh release create v${{ needs.extract-version.outputs.version }} \
               --title "json-etl v${{ needs.extract-version.outputs.version }}" \
-              --notes "## json-etl v${{ needs.extract-version.outputs.version }}
-
-              JSON ETL Transformer - Transform JSON data with map, filter, and aggregate operations.
-
-              ### Downloads
-
-              **Windows**: Download the .exe installer
-              **macOS**: Download the .zip portable version
-              **Linux**: Download the .deb (Debian/Ubuntu) or .rpm (Fedora/Arch)
-
-              ### Installation
-
-              **Windows**: Run the .exe installer and follow the setup wizard
-              **macOS**: Extract the .zip file and drag the app to your Applications folder
-              **Linux**: Install the package with your package manager
-
-              All builds are created with Electron Forge and include automatic updates support." \
-              --draft false
+              --notes "JSON ETL Transformer v${{ needs.extract-version.outputs.version }} - Transform JSON data with map, filter, and aggregate operations." \
+              --draft=false
             echo "Release created successfully"
           fi
 
