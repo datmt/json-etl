@@ -40,7 +40,6 @@ jobs:
     strategy:
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
-      fail-fast: false
 
     runs-on: ${{ matrix.os }}
 
@@ -57,46 +56,20 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Install platform-specific packaging tools
-        run: |
-          if [ "$RUNNER_OS" == "Linux" ]; then
-            sudo apt-get update
-            sudo apt-get install -y dpkg fakeroot rpm
-          elif [ "$RUNNER_OS" == "macOS" ]; then
-            # macOS has create-dmg and zip pre-installed
-            echo "macOS packaging tools ready"
-          elif [ "$RUNNER_OS" == "Windows" ]; then
-            # Windows has required tools pre-installed
-            echo "Windows packaging tools ready"
-          fi
-        shell: bash
-
-      - name: Build application
+      - name: Build application (Unix)
+        if: matrix.os != 'windows-latest'
         run: npm run make
-        continue-on-error: true
 
-      - name: Check build output
-        run: |
-          echo "=== Build output for ${{ matrix.os }} ==="
-          if [ -d "out" ]; then
-            echo "✅ Build output directory exists"
-            echo "Contents:"
-            ls -la out/
-            echo ""
-            echo "Looking for distribution files:"
-            find out -name "*.exe" -o -name "*.deb" -o -name "*.rpm" -o -name "*.AppImage" -o -name "*.zip" -o -name "*.dmg" || echo "No distribution files found"
-          else
-            echo "❌ No build output directory found"
-          fi
+      - name: Build application (Windows)
+        if: matrix.os == 'windows-latest'
+        run: npm run make
 
-    - name: Upload artifacts
+      - name: Upload artifacts
         uses: actions/upload-artifact@v4
-        if: always()
         with:
           name: ${{ matrix.os }}-build
           path: out/
           retention-days: 30
-        continue-on-error: true
 
   create-release:
     needs: [extract-version, build]
@@ -107,114 +80,50 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Check if build jobs completed
-        run: |
-          echo "Build job status check:"
-          echo "Extract version: ${{ needs.extract-version.result }}"
-          echo "Build job: ${{ needs.build.result }}"
-
       - name: Download all artifacts
         uses: actions/download-artifact@v4
-        continue-on-error: true
         with:
           path: artifacts/
-          merge-multiple: true
-
-      - name: Verify download success
-        run: |
-          echo "Current directory contents:"
-          ls -la
-          echo ""
-          if [ -d "artifacts" ]; then
-            echo "✅ Artifacts downloaded successfully"
-            echo "Artifacts directory contents:"
-            ls -la artifacts/
-          else
-            echo "❌ No artifacts directory found"
-            echo ""
-            echo "Available artifacts from workflow:"
-            echo "You can check the workflow run page to see if artifacts were created."
-          fi
 
       - name: Display structure of downloaded files
-        run: |
-          echo "=== Artifacts directory structure ==="
-          if [ -d "artifacts" ]; then
-            ls -la artifacts/
-            echo ""
-            echo "=== Full recursive structure ==="
-            find artifacts -type f -name "*" | head -20
-          else
-            echo "❌ artifacts directory not found!"
-            echo "=== Current directory contents ==="
-            ls -la
-          fi
+        run: ls -la artifacts/
 
       - name: Extract and organize artifacts
         run: |
           mkdir -p dist
 
-          echo "=== Starting artifact extraction ==="
-          if [ ! -d "artifacts" ]; then
-            echo "❌ No artifacts to extract"
-            echo ""
-            echo "Creating empty release with just source code..."
-            echo "This means build jobs didn't produce any artifacts to upload."
-            exit 0
-          fi
-
-          echo "=== All artifacts structure ==="
-          find artifacts -type f -name "*" | head -20
-          echo ""
-
-          # Copy all executables and installers first
+          # Copy all Windows files
           find artifacts -name "*.exe" -exec cp {} dist/ \;
-          find artifacts -name "*.msi" -exec cp {} dist/ \;
 
           # Copy all macOS files
           find artifacts -name "*.dmg" -exec cp {} dist/ \;
-          find artifacts -name "*.app" -exec cp -r {} dist/ \;
+          find artifacts -path "*darwin*" -name "*.zip" -exec cp {} dist/ \;
 
-          # Copy all Linux packages
-          find artifacts -name "*.AppImage" -exec cp {} dist/ \;
+          # Copy all Linux files
           find artifacts -name "*.deb" -exec cp {} dist/ \;
           find artifacts -name "*.rpm" -exec cp {} dist/ \;
+          find artifacts -path "*linux*" -name "*.tar.gz" -exec cp {} dist/ \;
 
-          # Copy all archives (zip, tar.gz)
-          find artifacts -name "*.zip" -exec cp {} dist/ \;
-          find artifacts -name "*.tar.gz" -exec cp {} dist/ \;
-          find artifacts -name "*.tgz" -exec cp {} dist/ \;
-
-          # If no distribution files found, copy the entire out directory contents as zip
-          if [ ! "$(ls -A dist/)" ]; then
-            echo "No distribution files found, packaging raw app directories..."
-            for os_dir in artifacts/*/out/*/; do
-              if [ -d "$os_dir" ]; then
-                os_name=$(basename "$os_dir")
-                echo "Packaging $os_name directory"
-                cd "$os_dir"
-                zip -r "../../../dist/${os_name}.zip" .
-                cd - > /dev/null
-              fi
-            done
-          fi
+          # Copy any other distribution files
+          find artifacts -name "*.zip" -not -path "*darwin*" -exec cp {} dist/ \;
+          find artifacts -name "*.tar.gz" -not -path "*linux*" -exec cp {} dist/ \;
 
       - name: List distribution files
         run: ls -la dist/
 
-      - name: Check for artifacts
+      - name: Check for artifacts before creating release
+        id: check-artifacts
         run: |
           if [ ! "$(ls -A dist/)" ]; then
+            echo "should_release=false" >> $GITHUB_OUTPUT
             echo "No artifacts found to release"
           else
-            echo "Found artifacts:"
-            ls -la dist/
-            echo ""
-            echo "Artifacts are available in the workflow artifacts tab for download."
+            echo "should_release=true" >> $GITHUB_OUTPUT
+            echo "Artifacts found. Proceeding with release creation."
           fi
 
       - name: Create GitHub Release
-        if: success()
+        if: steps.check-artifacts.outputs.should_release == 'true'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ needs.extract-version.outputs.version }}
@@ -226,70 +135,47 @@ jobs:
 
             ### Downloads
 
-            **NOTE**: This release contains only the successful builds from this release cycle.
-
             **Windows**: Download the `.exe` installer
-            **macOS**: Download the `.zip` portable version
-            **Linux**: Download the `.AppImage` (universal), `.deb` (Ubuntu/Debian), or `.rpm` (RedHat/Fedora)
+            **macOS**: Download the `.dmg` file or `.zip` for portable version
+            **Linux**: Download the `.deb` (Ubuntu/Debian), `.rpm` (RedHat/Fedora), or `.tar.gz` (portable)
 
             ### Installation
 
             **Windows**: Run the `.exe` installer and follow the setup wizard
-            **macOS**: Extract the `.zip` file and drag the app to your Applications folder
-            **Linux**: Make the `.AppImage` executable and run it, or install the `.deb`/`.rpm` with your package manager
+            **macOS**: Open the `.dmg` file and drag the app to your Applications folder
+            **Linux**: Install the package with your package manager or extract the `.tar.gz`
 
-            ### Build Status
-
-            If any platform failed to build, it will not be included in this release. Check the workflow logs for details.
-
-            All successful builds are created with Electron Forge and include automatic updates support.
+            All builds are created with Electron Forge and include automatic updates support.
           files: dist/*
           draft: false
-          prerelease: false
+          prerelease: ${{ contains(needs.extract-version.outputs.version, 'beta') || contains(needs.extract-version.outputs.version, 'alpha') }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Notify about build results
+      - name: Notify if no release was created
+        if: steps.check-artifacts.outputs.should_release != 'true'
         uses: actions/github-script@v7
         with:
           script: |
             const { owner, repo } = context.repo
             const tag = 'v${{ needs.extract-version.outputs.version }}'
 
-            // Count built artifacts
-            const artifacts = await github.rest.actions.listWorkflowRunArtifacts({
+            await github.rest.issues.createComment({
               owner,
               repo,
-              run_id: context.runId,
-            });
+              issue_number: context.runId,
+              body: `## Build Status for ${tag}
 
-            let fileCount = 0;
-            if (artifacts.data.artifacts) {
-              fileCount = artifacts.data.artifacts.length;
-            }
+            **⚠️ No release was created**
 
-            const body = fileCount > 0 ?
-              `## ✅ Build Complete for ${tag}
+            This tag trigger (${tag}) did not produce any build artifacts. This could be due to:
 
-              **Build Results:**
-              - Total artifacts: ${fileCount}
+            - All platform builds failed
+            - Configuration issues
+            - Missing dependencies
 
-              **Download Options:**
-              - Check the "Artifacts" section in this workflow run
-              - Download files directly from the GitHub Actions UI
-
-              **Files Available:**
-              \`\`\`
-              ${artifacts.data.artifacts.map(a => `- ${a.name}`).join('\n')}
-              \`\`\n
-
-              To create a proper GitHub Release, ensure your PAT has release permissions and update the workflow secrets.` :
-              `## ⚠️ Build Issues for ${tag}
-
-              **No artifacts were successfully created.**
-
-              Please check the build logs above to identify the issues and fix any configuration problems.`;
-
-            // Notification removed - workflow runs are not issues
-            console.log('Build completed successfully. Artifacts available for download.');
+            Please check the build logs for details and retry if necessary.`
+            })
 
   cleanup-artifacts:
     runs-on: ubuntu-latest
