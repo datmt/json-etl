@@ -57,6 +57,20 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Install platform-specific packaging tools
+        run: |
+          if [ "$RUNNER_OS" == "Linux" ]; then
+            sudo apt-get update
+            sudo apt-get install -y dpkg fakeroot rpm
+          elif [ "$RUNNER_OS" == "macOS" ]; then
+            # macOS has create-dmg and zip pre-installed
+            echo "macOS packaging tools ready"
+          elif [ "$RUNNER_OS" == "Windows" ]; then
+            # Windows has required tools pre-installed
+            echo "Windows packaging tools ready"
+          fi
+        shell: bash
+
       - name: Build application
         run: npm run make
         continue-on-error: true
@@ -91,21 +105,41 @@ jobs:
         run: |
           mkdir -p dist
 
-          # Copy all Windows files
+          echo "=== All artifacts structure ==="
+          find artifacts -type f -name "*" | head -20
+          echo ""
+
+          # Copy all executables and installers first
           find artifacts -name "*.exe" -exec cp {} dist/ \;
+          find artifacts -name "*.msi" -exec cp {} dist/ \;
 
           # Copy all macOS files
           find artifacts -name "*.dmg" -exec cp {} dist/ \;
-          find artifacts -path "*darwin*" -name "*.zip" -exec cp {} dist/ \;
+          find artifacts -name "*.app" -exec cp -r {} dist/ \;
 
-          # Copy all Linux files
+          # Copy all Linux packages
           find artifacts -name "*.deb" -exec cp {} dist/ \;
           find artifacts -name "*.rpm" -exec cp {} dist/ \;
-          find artifacts -path "*linux*" -name "*.tar.gz" -exec cp {} dist/ \;
+          find artifacts -name "*.AppImage" -exec cp {} dist/ \;
 
-          # Copy any other distribution files
-          find artifacts -name "*.zip" -not -path "*darwin*" -exec cp {} dist/ \;
-          find artifacts -name "*.tar.gz" -not -path "*linux*" -exec cp {} dist/ \;
+          # Copy all archives (zip, tar.gz)
+          find artifacts -name "*.zip" -exec cp {} dist/ \;
+          find artifacts -name "*.tar.gz" -exec cp {} dist/ \;
+          find artifacts -name "*.tgz" -exec cp {} dist/ \;
+
+          # If no distribution files found, copy the entire out directory contents as zip
+          if [ ! "$(ls -A dist/)" ]; then
+            echo "No distribution files found, packaging raw app directories..."
+            for os_dir in artifacts/*/out/*/; do
+              if [ -d "$os_dir" ]; then
+                os_name=$(basename "$os_dir")
+                echo "Packaging $os_name directory"
+                cd "$os_dir"
+                zip -r "../../../dist/${os_name}.zip" .
+                cd - > /dev/null
+              fi
+            done
+          fi
 
       - name: List distribution files
         run: ls -la dist/
