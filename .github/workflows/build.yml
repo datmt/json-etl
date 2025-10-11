@@ -69,6 +69,7 @@ jobs:
       - name: Build application (Linux with electron-builder)
         if: matrix.os == 'ubuntu-latest'
         run: |
+          npm config set package-manager npm
           npx electron-builder --linux --publish never
 
     

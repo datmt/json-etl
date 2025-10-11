@@ -13,6 +13,7 @@
   "extraMetadata": {
     "main": ".vite/build/main.js"
   },
+  "npmRebuild": false,
   "linux": {
     "target": [
       "AppImage",
