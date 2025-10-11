@@ -1,8 +1,8 @@
 {
-  "name": "electron-shadcn",
-  "productName": "electron-shadcn Template",
+  "name": "json-etl",
+  "productName": "JSON ETL Transformer",
   "version": "1.0.0",
-  "description": "Electron Forge with shadcn-ui (Vite + Typescript)",
+  "description": "JSON ETL Transformer - Transform JSON data with map, filter, and aggregate operations",
   "main": ".vite/build/main.js",
   "private": true,
   "scripts": {

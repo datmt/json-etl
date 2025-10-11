@@ -1,6 +1,6 @@
 # Creating Releases
 
-This document explains how to create releases for the JSON ETL Transformer.
+This document explains how to create releases for json-etl.
 
 ## Automated Build Process
 

@@ -16,12 +16,12 @@ const config: ForgeConfig = {
   makers: [
     // Windows (installer and portable)
     new MakerSquirrel({
-      name: "json-etl-transformer",
+      name: "json-etl",
       setupIcon: "./assets/icon.ico",
     }),
     // macOS (DMG)
     new MakerDmg({
-      name: "JSON ETL Transformer",
+      name: "JSON ETL",
       icon: "./assets/icon.icns",
     }),
     // macOS (ZIP for portable)
@@ -29,14 +29,14 @@ const config: ForgeConfig = {
     // Linux (AppImage through deb configuration)
     new MakerDeb({
       options: {
-        name: "json-etl-transformer",
+        name: "json-etl",
         icon: "./assets/icon.png",
       },
     }),
     // Linux (RPM)
     new MakerRpm({
       options: {
-        name: "json-etl-transformer",
+        name: "json-etl",
         icon: "./assets/icon.png",
       },
     }),
