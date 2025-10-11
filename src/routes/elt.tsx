@@ -6,6 +6,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { Copy, Play, Plus, Trash2, ChevronUp, ChevronDown, ToggleLeft, ToggleRight, Code, Check } from 'lucide-react';
+import { setTheme } from '@/helpers/theme_helpers';
 
 interface TransformationStep {
   id: string;
@@ -59,6 +60,11 @@ function ETLPage() {
   const [errors, setErrors] = useState<{ [key: string]: string }>({});
   const [copiedState, setCopiedState] = useState<{ [key: string]: boolean }>({});
   const timeoutRef = useRef<NodeJS.Timeout>();
+
+  // Force light mode on component mount
+  useEffect(() => {
+    setTheme('light');
+  }, []);
 
   const prettifyJson = useCallback((jsonString: string) => {
     try {
