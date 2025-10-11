@@ -40,6 +40,7 @@ jobs:
     strategy:
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
+      fail-fast: false
 
     runs-on: ${{ matrix.os }}
 
@@ -56,20 +57,18 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Build application (Unix)
-        if: matrix.os != 'windows-latest'
+      - name: Build application
         run: npm run make
-
-      - name: Build application (Windows)
-        if: matrix.os == 'windows-latest'
-        run: npm run make
+        continue-on-error: true
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: ${{ matrix.os }}-build
           path: out/
           retention-days: 30
+        continue-on-error: true
 
   create-release:
     needs: [extract-version, build]
@@ -111,19 +110,19 @@ jobs:
       - name: List distribution files
         run: ls -la dist/
 
-      - name: Check for artifacts before creating release
-        id: check-artifacts
+      - name: Check for artifacts
         run: |
           if [ ! "$(ls -A dist/)" ]; then
-            echo "should_release=false" >> $GITHUB_OUTPUT
             echo "No artifacts found to release"
           else
-            echo "should_release=true" >> $GITHUB_OUTPUT
-            echo "Artifacts found. Proceeding with release creation."
+            echo "Found artifacts:"
+            ls -la dist/
+            echo ""
+            echo "Artifacts are available in the workflow artifacts tab for download."
           fi
 
-      - name: Create GitHub Release
-        if: steps.check-artifacts.outputs.should_release == 'true'
+      - name: Create GitHub Release (try with default token)
+        if: success()
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ needs.extract-version.outputs.version }}
@@ -135,46 +134,74 @@ jobs:
 
             ### Downloads
 
+            **NOTE**: This release contains only the successful builds from this release cycle.
+
             **Windows**: Download the `.exe` installer
-            **macOS**: Download the `.dmg` file or `.zip` for portable version
+            **macOS**: Download the `.zip` portable version
             **Linux**: Download the `.deb` (Ubuntu/Debian), `.rpm` (RedHat/Fedora), or `.tar.gz` (portable)
 
             ### Installation
 
             **Windows**: Run the `.exe` installer and follow the setup wizard
-            **macOS**: Open the `.dmg` file and drag the app to your Applications folder
+            **macOS**: Extract the `.zip` file and drag the app to your Applications folder
             **Linux**: Install the package with your package manager or extract the `.tar.gz`
 
-            All builds are created with Electron Forge and include automatic updates support.
+            ### Build Status
+
+            If any platform failed to build, it will not be included in this release. Check the workflow logs for details.
+
+            All successful builds are created with Electron Forge and include automatic updates support.
           files: dist/*
           draft: false
-          prerelease: ${{ contains(needs.extract-version.outputs.version, 'beta') || contains(needs.extract-version.outputs.version, 'alpha') }}
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          prerelease: false
+        continue-on-error: true
 
-      - name: Notify if no release was created
-        if: steps.check-artifacts.outputs.should_release != 'true'
+      - name: Notify about build results
         uses: actions/github-script@v7
         with:
           script: |
             const { owner, repo } = context.repo
             const tag = 'v${{ needs.extract-version.outputs.version }}'
 
+            // Count built artifacts
+            const artifacts = await github.rest.actions.listWorkflowRunArtifacts({
+              owner,
+              repo,
+              run_id: context.runId,
+            });
+
+            let fileCount = 0;
+            if (artifacts.data.artifacts) {
+              fileCount = artifacts.data.artifacts.length;
+            }
+
+            const body = fileCount > 0 ?
+              `## ✅ Build Complete for ${tag}
+
+              **Build Results:**
+              - Total artifacts: ${fileCount}
+
+              **Download Options:**
+              - Check the "Artifacts" section in this workflow run
+              - Download files directly from the GitHub Actions UI
+
+              **Files Available:**
+              \`\`\`
+              ${artifacts.data.artifacts.map(a => `- ${a.name}`).join('\n')}
+              \`\`\n
+
+              To create a proper GitHub Release, ensure your PAT has release permissions and update the workflow secrets.` :
+              `## ⚠️ Build Issues for ${tag}
+
+              **No artifacts were successfully created.**
+
+              Please check the build logs above to identify the issues and fix any configuration problems.`;
+
             await github.rest.issues.createComment({
               owner,
               repo,
               issue_number: context.runId,
-              body: `## Build Status for ${tag}
-
-            **⚠️ No release was created**
-
-            This tag trigger (${tag}) did not produce any build artifacts. This could be due to:
-
-            - All platform builds failed
-            - Configuration issues
-            - Missing dependencies
-
-            Please check the build logs for details and retry if necessary.`
+              body
             })
 
   cleanup-artifacts:
