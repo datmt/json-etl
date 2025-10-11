@@ -401,7 +401,7 @@ function ETLPage() {
 
       <div className="flex-1 flex flex-col gap-6 min-h-0 overflow-hidden">
         {/* Input and Output Side by Side */}
-        <div className="flex gap-6 min-h-[300px] max-h-[40vh]">
+        <div className="flex gap-6 flex-1 min-h-0 h-1/2">
           {/* Input Section */}
           <Card className="flex-1 flex flex-col">
             <CardHeader>
@@ -429,14 +429,16 @@ function ETLPage() {
                 </div>
               </div>
             </CardHeader>
-            <CardContent className="flex-1 flex flex-col">
-              <CodeEditor
-                value={inputJson}
-                onChange={setInputJson}
-                language="json"
-                placeholder="Enter your JSON data here..."
-                className="flex-1 min-h-[250px]"
-              />
+            <CardContent className="flex-1 flex flex-col min-h-0">
+              <div className="flex-1 min-h-0">
+                <CodeEditor
+                  value={inputJson}
+                  onChange={setInputJson}
+                  language="json"
+                  placeholder="Enter your JSON data here..."
+                  className="h-full"
+                />
+              </div>
               {errors.general && (
                 <p className="text-sm text-destructive mt-2">{errors.general}</p>
               )}
@@ -472,21 +474,23 @@ function ETLPage() {
                 </div>
               </div>
             </CardHeader>
-            <CardContent className="flex-1 flex flex-col">
-              <CodeEditor
-                value={outputJson}
-                onChange={() => {}} // Read-only
-                language="json"
-                placeholder="Transformed JSON will appear here..."
-                readOnly={true}
-                className="flex-1 min-h-[250px]"
-              />
+            <CardContent className="flex-1 flex flex-col min-h-0">
+              <div className="flex-1 min-h-0">
+                <CodeEditor
+                  value={outputJson}
+                  onChange={() => {}} // Read-only
+                  language="json"
+                  placeholder="Transformed JSON will appear here..."
+                  readOnly={true}
+                  className="h-full"
+                />
+              </div>
             </CardContent>
           </Card>
         </div>
 
         {/* Transformation Steps */}
-        <Card className="flex-1 flex flex-col min-h-0">
+        <Card className="flex-1 flex flex-col min-h-0 h-1/2">
           <CardHeader className="flex-shrink-0">
             <div className="flex items-center justify-between">
               <CardTitle>Transformation Steps</CardTitle>
