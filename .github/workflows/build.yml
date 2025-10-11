@@ -70,35 +70,48 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          # Create release first if it doesn't exist
-          gh release create v${{ needs.extract-version.outputs.version }} \
-            --title "json-etl v${{ needs.extract-version.outputs.version }}" \
-            --notes "## json-etl v${{ needs.extract-version.outputs.version }}
+          # Check if release exists first
+          echo "Checking for release v${{ needs.extract-version.outputs.version }}..."
+          if gh release view v${{ needs.extract-version.outputs.version }} > /dev/null 2>&1; then
+            echo "Release v${{ needs.extract-version.outputs.version }} already exists"
+          else
+            echo "Creating release v${{ needs.extract-version.outputs.version }}..."
+            gh release create v${{ needs.extract-version.outputs.version }} \
+              --title "json-etl v${{ needs.extract-version.outputs.version }}" \
+              --notes "## json-etl v${{ needs.extract-version.outputs.version }}
 
-            JSON ETL Transformer - Transform JSON data with map, filter, and aggregate operations.
+              JSON ETL Transformer - Transform JSON data with map, filter, and aggregate operations.
 
-            ### Downloads
+              ### Downloads
 
-            **Windows**: Download the .exe installer
-            **macOS**: Download the .zip portable version
-            **Linux**: Download the .deb (Debian/Ubuntu) or .rpm (Fedora/Arch)
+              **Windows**: Download the .exe installer
+              **macOS**: Download the .zip portable version
+              **Linux**: Download the .deb (Debian/Ubuntu) or .rpm (Fedora/Arch)
 
-            ### Installation
+              ### Installation
 
-            **Windows**: Run the .exe installer and follow the setup wizard
-            **macOS**: Extract the .zip file and drag the app to your Applications folder
-            **Linux**: Install the package with your package manager
+              **Windows**: Run the .exe installer and follow the setup wizard
+              **macOS**: Extract the .zip file and drag the app to your Applications folder
+              **Linux**: Install the package with your package manager
 
-            All builds are created with Electron Forge and include automatic updates support." \
-            --draft false || echo "Release already exists or failed to create"
+              All builds are created with Electron Forge and include automatic updates support." \
+              --draft false
+            echo "Release created successfully"
+          fi
 
       - name: Publish to GitHub Release
         if: matrix.os == 'ubuntu-latest' && needs.extract-version.outputs.is_tag == 'true'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          # Verify release exists before publishing
+          echo "Verifying release v${{ needs.extract-version.outputs.version }} exists before publishing..."
+          gh release view v${{ needs.extract-version.outputs.version }}
+
           # Update package.json version to match tag
           npm version ${{ needs.extract-version.outputs.version }} --no-git-tag-version
+
+          echo "Starting publish to release v${{ needs.extract-version.outputs.version }}..."
           npm run publish
 
     
