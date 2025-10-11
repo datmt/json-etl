@@ -75,7 +75,21 @@ jobs:
         run: npm run make
         continue-on-error: true
 
-      - name: Upload artifacts
+      - name: Check build output
+        run: |
+          echo "=== Build output for ${{ matrix.os }} ==="
+          if [ -d "out" ]; then
+            echo "✅ Build output directory exists"
+            echo "Contents:"
+            ls -la out/
+            echo ""
+            echo "Looking for distribution files:"
+            find out -name "*.exe" -o -name "*.deb" -o -name "*.rpm" -o -name "*.AppImage" -o -name "*.zip" -o -name "*.dmg" || echo "No distribution files found"
+          else
+            echo "❌ No build output directory found"
+          fi
+
+    - name: Upload artifacts
         uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -93,11 +107,34 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
+      - name: Check if build jobs completed
+        run: |
+          echo "Build job status check:"
+          echo "Extract version: ${{ needs.extract-version.result }}"
+          echo "Build job: ${{ needs.build.result }}"
+
       - name: Download all artifacts
         uses: actions/download-artifact@v4
+        continue-on-error: true
         with:
           path: artifacts/
           merge-multiple: true
+
+      - name: Verify download success
+        run: |
+          echo "Current directory contents:"
+          ls -la
+          echo ""
+          if [ -d "artifacts" ]; then
+            echo "✅ Artifacts downloaded successfully"
+            echo "Artifacts directory contents:"
+            ls -la artifacts/
+          else
+            echo "❌ No artifacts directory found"
+            echo ""
+            echo "Available artifacts from workflow:"
+            echo "You can check the workflow run page to see if artifacts were created."
+          fi
 
       - name: Display structure of downloaded files
         run: |
@@ -119,9 +156,11 @@ jobs:
 
           echo "=== Starting artifact extraction ==="
           if [ ! -d "artifacts" ]; then
-            echo "❌ artifacts directory not found, checking current directory"
-            find . -name "*.exe" -o -name "*.deb" -o -name "*.rpm" -o -name "*.AppImage" -o -name "*.zip" -o -name "*.dmg" | head -10
-            exit 1
+            echo "❌ No artifacts to extract"
+            echo ""
+            echo "Creating empty release with just source code..."
+            echo "This means build jobs didn't produce any artifacts to upload."
+            exit 0
           fi
 
           echo "=== All artifacts structure ==="

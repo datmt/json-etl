@@ -25,7 +25,6 @@ const config: ForgeConfig = {
     // Linux (AppImage - universal across all distributions)
     new MakerAppImage({
       name: "json-etl",
-      icon: "./assets/icon.png",
     }),
     // Linux (Deb for Ubuntu/Debian)
     new MakerDeb({
