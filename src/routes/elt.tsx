@@ -361,216 +361,223 @@ function ETLPage() {
   }, [inputJson, steps, compileStep, applyMapper]);
 
   return (
-    <div className="container mx-auto p-6 space-y-6">
+    <div className="container mx-auto p-6 h-screen flex flex-col">
       <div className="flex items-center gap-2 mb-6">
         <Code className="h-6 w-6" />
         <h1 className="text-2xl font-bold">JSON ETL Transformer</h1>
       </div>
 
-      {/* Input Section */}
-      <Card>
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            <CardTitle className="flex items-center gap-2">
-              <Code className="h-4 w-4" />
-              Input JSON
-            </CardTitle>
-            <div className="flex gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setInputJson(prettifyJson(inputJson))}
-              >
-                Prettify
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => copyToClipboard(inputJson, 'input')}
-                className={copiedState['input'] ? 'bg-green-50 border-green-200 text-green-700' : ''}
-              >
-                {copiedState['input'] ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-              </Button>
-            </div>
-          </div>
-        </CardHeader>
-        <CardContent>
-          <Textarea
-            value={inputJson}
-            onChange={(e) => setInputJson(e.target.value)}
-            placeholder="Enter your JSON data here..."
-            className="min-h-[200px] font-mono text-sm"
-          />
-          {errors.general && (
-            <p className="text-sm text-destructive mt-2">{errors.general}</p>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* Transformation Steps */}
-      <Card>
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            <CardTitle>Transformation Steps</CardTitle>
-            <Button onClick={addStep} size="sm">
-              <Plus className="h-4 w-4 mr-2" />
-              Add Step
-            </Button>
-          </div>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          {steps.map((step, index) => (
-            <div key={step.id} className="border rounded-lg p-4 space-y-3">
+      <div className="flex-1 flex flex-col gap-6 min-h-0">
+        {/* Input and Output Side by Side */}
+        <div className="flex gap-6 flex-1 min-h-[300px]">
+          {/* Input Section */}
+          <Card className="flex-1 flex flex-col">
+            <CardHeader>
               <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
+                <CardTitle className="flex items-center gap-2">
+                  <Code className="h-4 w-4" />
+                  Input JSON
+                </CardTitle>
+                <div className="flex gap-2">
                   <Button
-                    variant="ghost"
+                    variant="outline"
                     size="sm"
-                    onClick={() => toggleStep(step.id)}
-                    className="p-2"
+                    onClick={() => setInputJson(prettifyJson(inputJson))}
                   >
-                    {step.enabled ? (
-                      <ToggleRight className="h-5 w-5 text-green-600" />
-                    ) : (
-                      <ToggleLeft className="h-5 w-5 text-gray-400" />
-                    )}
-                  </Button>
-                  <Badge variant={step.enabled ? "default" : "secondary"}>
-                    {step.type}
-                  </Badge>
-                  <input
-                    type="text"
-                    value={step.name}
-                    onChange={(e) => updateStep(step.id, { name: e.target.value })}
-                    className="font-medium bg-transparent border-none outline-none"
-                  />
-                </div>
-                <div className="flex items-center gap-1">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => moveStep(step.id, 'up')}
-                    disabled={index === 0}
-                    className="p-2"
-                  >
-                    <ChevronUp className="h-4 w-4" />
+                    Prettify
                   </Button>
                   <Button
-                    variant="ghost"
+                    variant="outline"
                     size="sm"
-                    onClick={() => moveStep(step.id, 'down')}
-                    disabled={index === steps.length - 1}
-                    className="p-2"
+                    onClick={() => copyToClipboard(inputJson, 'input')}
+                    className={copiedState['input'] ? 'bg-green-50 border-green-200 text-green-700' : ''}
                   >
-                    <ChevronDown className="h-4 w-4" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => removeStep(step.id)}
-                    className="p-2 text-destructive hover:text-destructive"
-                  >
-                    <Trash2 className="h-4 w-4" />
+                    {copiedState['input'] ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
                   </Button>
                 </div>
               </div>
-
-              <div className="flex gap-2">
-                <Select
-                  value={step.type}
-                  onValueChange={(value: 'map' | 'filter' | 'aggregate') => {
-                    updateStep(step.id, {
-                      type: value,
-                      code: getDefaultCodeForType(value),
-                      func: DEFAULT_STEP_FUNCTIONS[value]
-                    });
-                  }}
-                >
-                  <SelectTrigger className="w-32">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="map">Map</SelectItem>
-                    <SelectItem value="filter">Filter</SelectItem>
-                    <SelectItem value="aggregate">Aggregate</SelectItem>
-                  </SelectContent>
-                </Select>
-                <Textarea
-                  value={step.code}
-                  onChange={(e) => updateStep(step.id, { code: e.target.value })}
-                  placeholder="Enter arrow function..."
-                  className="flex-1 min-h-[60px] font-mono text-sm"
-                  disabled={!step.enabled}
-                />
-              </div>
-
-              {errors[step.id] && (
-                <p className="text-sm text-destructive">{errors[step.id]}</p>
+            </CardHeader>
+            <CardContent className="flex-1 flex flex-col">
+              <Textarea
+                value={inputJson}
+                onChange={(e) => setInputJson(e.target.value)}
+                placeholder="Enter your JSON data here..."
+                className="flex-1 min-h-[250px] font-mono text-sm resize-none"
+              />
+              {errors.general && (
+                <p className="text-sm text-destructive mt-2">{errors.general}</p>
               )}
-            </div>
-          ))}
+            </CardContent>
+          </Card>
 
-          {steps.length === 0 && (
-            <div className="text-center py-8 text-muted-foreground">
-              <p>No transformation steps yet. Click "Add Step" to get started.</p>
-              <div className="mt-4 text-sm">
-                <p className="font-medium mb-2">Available function templates:</p>
-                <div className="space-y-1">
-                  <p><code className="bg-muted px-1 rounded">item =&gt; item.age &gt; 30</code> (filter)</p>
-                  <p><code className="bg-muted px-1 rounded">item =&gt; ({`{...item, age: item.age + 1}`})</code> (map)</p>
-                  <p><code className="bg-muted px-1 rounded">acc =&gt; acc.reduce((sum, item) =&gt; sum + item.salary, 0)</code> (aggregate)</p>
+          {/* Output Section */}
+          <Card className="flex-1 flex flex-col">
+            <CardHeader>
+              <div className="flex items-center justify-between">
+                <CardTitle className="flex items-center gap-2">
+                  <Code className="h-4 w-4" />
+                  Output JSON
+                </CardTitle>
+                <div className="flex gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setOutputJson(prettifyJson(outputJson))}
+                    disabled={!outputJson}
+                  >
+                    Prettify
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => copyToClipboard(outputJson, 'output')}
+                    disabled={!outputJson}
+                    className={copiedState['output'] ? 'bg-green-50 border-green-200 text-green-700' : ''}
+                  >
+                    {copiedState['output'] ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+                  </Button>
                 </div>
               </div>
-            </div>
-          )}
+            </CardHeader>
+            <CardContent className="flex-1 flex flex-col">
+              <Textarea
+                value={outputJson}
+                readOnly
+                placeholder="Transformed JSON will appear here..."
+                className="flex-1 min-h-[250px] font-mono text-sm resize-none"
+              />
+            </CardContent>
+          </Card>
+        </div>
 
-          <div className="flex justify-center pt-4">
-            <Button onClick={runTransformation} size="lg" className="gap-2">
-              <Play className="h-4 w-4" />
-              Run Transformation
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Output Section */}
-      <Card>
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            <CardTitle className="flex items-center gap-2">
-              <Code className="h-4 w-4" />
-              Output JSON
-            </CardTitle>
-            <div className="flex gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setOutputJson(prettifyJson(outputJson))}
-                disabled={!outputJson}
-              >
-                Prettify
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => copyToClipboard(outputJson, 'output')}
-                disabled={!outputJson}
-                className={copiedState['output'] ? 'bg-green-50 border-green-200 text-green-700' : ''}
-              >
-                {copiedState['output'] ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+        {/* Transformation Steps */}
+        <Card className="flex flex-col">
+          <CardHeader>
+            <div className="flex items-center justify-between">
+              <CardTitle>Transformation Steps</CardTitle>
+              <Button onClick={addStep} size="sm">
+                <Plus className="h-4 w-4 mr-2" />
+                Add Step
               </Button>
             </div>
-          </div>
-        </CardHeader>
-        <CardContent>
-          <Textarea
-            value={outputJson}
-            readOnly
-            placeholder="Transformed JSON will appear here..."
-            className="min-h-[200px] font-mono text-sm"
-          />
-        </CardContent>
-      </Card>
+          </CardHeader>
+          <CardContent className="flex-1 overflow-y-auto">
+            <div className="space-y-4">
+              {steps.map((step, index) => (
+                <div key={step.id} className="border rounded-lg p-4 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => toggleStep(step.id)}
+                        className="p-2"
+                      >
+                        {step.enabled ? (
+                          <ToggleRight className="h-5 w-5 text-green-600" />
+                        ) : (
+                          <ToggleLeft className="h-5 w-5 text-gray-400" />
+                        )}
+                      </Button>
+                      <Badge variant={step.enabled ? "default" : "secondary"}>
+                        {step.type}
+                      </Badge>
+                      <input
+                        type="text"
+                        value={step.name}
+                        onChange={(e) => updateStep(step.id, { name: e.target.value })}
+                        className="font-medium bg-transparent border-none outline-none min-w-[100px]"
+                      />
+                    </div>
+                    <div className="flex items-center gap-1">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => moveStep(step.id, 'up')}
+                        disabled={index === 0}
+                        className="p-2"
+                      >
+                        <ChevronUp className="h-4 w-4" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => moveStep(step.id, 'down')}
+                        disabled={index === steps.length - 1}
+                        className="p-2"
+                      >
+                        <ChevronDown className="h-4 w-4" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => removeStep(step.id)}
+                        className="p-2 text-destructive hover:text-destructive"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </div>
+
+                  <div className="flex gap-3">
+                    <Select
+                      value={step.type}
+                      onValueChange={(value: 'map' | 'filter' | 'aggregate') => {
+                        updateStep(step.id, {
+                          type: value,
+                          code: getDefaultCodeForType(value),
+                          func: DEFAULT_STEP_FUNCTIONS[value]
+                        });
+                      }}
+                    >
+                      <SelectTrigger className="w-32">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="map">Map</SelectItem>
+                        <SelectItem value="filter">Filter</SelectItem>
+                        <SelectItem value="aggregate">Aggregate</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <Textarea
+                      value={step.code}
+                      onChange={(e) => updateStep(step.id, { code: e.target.value })}
+                      placeholder="Enter arrow function..."
+                      className="flex-1 min-h-[60px] font-mono text-sm"
+                      disabled={!step.enabled}
+                    />
+                  </div>
+
+                  {errors[step.id] && (
+                    <p className="text-sm text-destructive">{errors[step.id]}</p>
+                  )}
+                </div>
+              ))}
+
+              {steps.length === 0 && (
+                <div className="text-center py-8 text-muted-foreground">
+                  <p>No transformation steps yet. Click "Add Step" to get started.</p>
+                  <div className="mt-4 text-sm">
+                    <p className="font-medium mb-2">Available function templates:</p>
+                    <div className="space-y-1">
+                      <p><code className="bg-muted px-1 rounded">item =&gt; item.age &gt; 30</code> (filter)</p>
+                      <p><code className="bg-muted px-1 rounded">item =&gt; ({`{...item, age: item.age + 1}`})</code> (map)</p>
+                      <p><code className="bg-muted px-1 rounded">acc =&gt; acc.reduce((sum, item) =&gt; sum + item.salary, 0)</code> (aggregate)</p>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              <div className="flex justify-center pt-4">
+                <Button onClick={runTransformation} size="lg" className="gap-2">
+                  <Play className="h-4 w-4" />
+                  Run Transformation
+                </Button>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
     </div>
   );
 }
