@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useEffect } from 'react';
+import React, { useState, useCallback, useEffect, useRef } from 'react';
 import { createFileRoute } from '@tanstack/react-router';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -58,6 +58,7 @@ function ETLPage() {
   ]);
   const [errors, setErrors] = useState<{ [key: string]: string }>({});
   const [copiedState, setCopiedState] = useState<{ [key: string]: boolean }>({});
+  const timeoutRef = useRef<NodeJS.Timeout>();
 
   const prettifyJson = useCallback((jsonString: string) => {
     try {
@@ -360,6 +361,30 @@ function ETLPage() {
     }
   }, [inputJson, steps, compileStep, applyMapper]);
 
+  const debouncedRunTransformation = useCallback(() => {
+    // Clear any existing timeout
+    if (timeoutRef.current) {
+      clearTimeout(timeoutRef.current);
+    }
+
+    // Set a new timeout to run the transformation after 500ms
+    timeoutRef.current = setTimeout(() => {
+      runTransformation();
+    }, 500);
+  }, [runTransformation]);
+
+  // Auto-run transformation when input or steps change
+  useEffect(() => {
+    debouncedRunTransformation();
+
+    // Cleanup timeout on unmount
+    return () => {
+      if (timeoutRef.current) {
+        clearTimeout(timeoutRef.current);
+      }
+    };
+  }, [inputJson, steps, debouncedRunTransformation]);
+
   return (
     <div className="container mx-auto p-6 h-screen flex flex-col">
       <div className="flex items-center gap-2 mb-6">
@@ -367,9 +392,9 @@ function ETLPage() {
         <h1 className="text-2xl font-bold">JSON ETL Transformer</h1>
       </div>
 
-      <div className="flex-1 flex flex-col gap-6 min-h-0">
+      <div className="flex-1 flex flex-col gap-6 min-h-0 overflow-hidden">
         {/* Input and Output Side by Side */}
-        <div className="flex gap-6 flex-1 min-h-[300px]">
+        <div className="flex gap-6 min-h-[300px] max-h-[40vh]">
           {/* Input Section */}
           <Card className="flex-1 flex flex-col">
             <CardHeader>
@@ -451,8 +476,8 @@ function ETLPage() {
         </div>
 
         {/* Transformation Steps */}
-        <Card className="flex flex-col">
-          <CardHeader>
+        <Card className="flex-1 flex flex-col min-h-0">
+          <CardHeader className="flex-shrink-0">
             <div className="flex items-center justify-between">
               <CardTitle>Transformation Steps</CardTitle>
               <Button onClick={addStep} size="sm">
@@ -461,7 +486,7 @@ function ETLPage() {
               </Button>
             </div>
           </CardHeader>
-          <CardContent className="flex-1 overflow-y-auto">
+          <CardContent className="flex-1 overflow-y-auto min-h-0">
             <div className="space-y-4">
               {steps.map((step, index) => (
                 <div key={step.id} className="border rounded-lg p-4 space-y-3">
@@ -567,13 +592,6 @@ function ETLPage() {
                   </div>
                 </div>
               )}
-
-              <div className="flex justify-center pt-4">
-                <Button onClick={runTransformation} size="lg" className="gap-2">
-                  <Play className="h-4 w-4" />
-                  Run Transformation
-                </Button>
-              </div>
             </div>
           </CardContent>
         </Card>
