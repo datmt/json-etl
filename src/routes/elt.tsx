@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
-import { Copy, Play, Plus, Trash2, ChevronUp, ChevronDown, ToggleLeft, ToggleRight, Code } from 'lucide-react';
+import { Copy, Play, Plus, Trash2, ChevronUp, ChevronDown, ToggleLeft, ToggleRight, Code, Check } from 'lucide-react';
 
 interface TransformationStep {
   id: string;
@@ -57,6 +57,7 @@ function ETLPage() {
     }
   ]);
   const [errors, setErrors] = useState<{ [key: string]: string }>({});
+  const [copiedState, setCopiedState] = useState<{ [key: string]: boolean }>({});
 
   const prettifyJson = useCallback((jsonString: string) => {
     try {
@@ -67,9 +68,17 @@ function ETLPage() {
     }
   }, []);
 
-  const copyToClipboard = useCallback(async (text: string) => {
+  const copyToClipboard = useCallback(async (text: string, key: string) => {
     try {
       await navigator.clipboard.writeText(text);
+
+      // Show copied feedback
+      setCopiedState(prev => ({ ...prev, [key]: true }));
+
+      // Reset after 2 seconds
+      setTimeout(() => {
+        setCopiedState(prev => ({ ...prev, [key]: false }));
+      }, 2000);
     } catch (err) {
       console.error('Failed to copy:', err);
     }
@@ -377,9 +386,10 @@ function ETLPage() {
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => copyToClipboard(inputJson)}
+                onClick={() => copyToClipboard(inputJson, 'input')}
+                className={copiedState['input'] ? 'bg-green-50 border-green-200 text-green-700' : ''}
               >
-                <Copy className="h-4 w-4" />
+                {copiedState['input'] ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
               </Button>
             </div>
           </div>
@@ -543,10 +553,11 @@ function ETLPage() {
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => copyToClipboard(outputJson)}
+                onClick={() => copyToClipboard(outputJson, 'output')}
                 disabled={!outputJson}
+                className={copiedState['output'] ? 'bg-green-50 border-green-200 text-green-700' : ''}
               >
-                <Copy className="h-4 w-4" />
+                {copiedState['output'] ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
               </Button>
             </div>
           </div>
