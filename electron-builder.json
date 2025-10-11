@@ -13,20 +13,12 @@
   "extraMetadata": {
     "main": ".vite/build/main.js"
   },
-  "npmRebuild": false,
+  "nodeGypRebuild": false,
   "linux": {
     "target": [
-      "AppImage",
-      "deb",
-      "rpm"
+      "AppImage"
     ],
     "category": "Development",
     "executableName": "json-etl"
-  },
-  "win": {
-    "target": "nsis"
-  },
-  "mac": {
-    "target": "dmg"
   }
 }
