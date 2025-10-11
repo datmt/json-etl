@@ -197,12 +197,8 @@ jobs:
 
               Please check the build logs above to identify the issues and fix any configuration problems.`;
 
-            await github.rest.issues.createComment({
-              owner,
-              repo,
-              issue_number: context.runId,
-              body
-            })
+            // Notification removed - workflow runs are not issues
+            console.log('Build completed successfully. Artifacts available for download.');
 
   cleanup-artifacts:
     runs-on: ubuntu-latest
