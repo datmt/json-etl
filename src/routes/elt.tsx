@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Badge } from '@/components/ui/badge';
 import { Copy, Play, Plus, Trash2, ChevronUp, ChevronDown, ToggleLeft, ToggleRight, Code, Check } from 'lucide-react';
 import { setTheme } from '@/helpers/theme_helpers';
+import CodeEditor from '@/components/ui/code-editor';
 
 interface TransformationStep {
   id: string;
@@ -429,11 +430,12 @@ function ETLPage() {
               </div>
             </CardHeader>
             <CardContent className="flex-1 flex flex-col">
-              <Textarea
+              <CodeEditor
                 value={inputJson}
-                onChange={(e) => setInputJson(e.target.value)}
+                onChange={setInputJson}
+                language="json"
                 placeholder="Enter your JSON data here..."
-                className="flex-1 min-h-[250px] font-mono text-sm resize-none"
+                className="flex-1 min-h-[250px]"
               />
               {errors.general && (
                 <p className="text-sm text-destructive mt-2">{errors.general}</p>
@@ -471,11 +473,13 @@ function ETLPage() {
               </div>
             </CardHeader>
             <CardContent className="flex-1 flex flex-col">
-              <Textarea
+              <CodeEditor
                 value={outputJson}
-                readOnly
+                onChange={() => {}} // Read-only
+                language="json"
                 placeholder="Transformed JSON will appear here..."
-                className="flex-1 min-h-[250px] font-mono text-sm resize-none"
+                readOnly={true}
+                className="flex-1 min-h-[250px]"
               />
             </CardContent>
           </Card>
@@ -570,13 +574,16 @@ function ETLPage() {
                         <SelectItem value="aggregate">Aggregate</SelectItem>
                       </SelectContent>
                     </Select>
-                    <Textarea
-                      value={step.code}
-                      onChange={(e) => updateStep(step.id, { code: e.target.value })}
-                      placeholder="Enter arrow function..."
-                      className="flex-1 min-h-[60px] font-mono text-sm"
-                      disabled={!step.enabled}
-                    />
+                    <div className="flex-1 min-h-[60px]">
+                      <CodeEditor
+                        value={step.code}
+                        onChange={(value) => updateStep(step.id, { code: value })}
+                        language="javascript"
+                        placeholder="Enter arrow function..."
+                        readOnly={!step.enabled}
+                        className="h-full"
+                      />
+                    </div>
                   </div>
 
                   {errors[step.id] && (
