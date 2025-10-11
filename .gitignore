@@ -102,3 +102,4 @@ out/
 
 # TanStack Router
 /src/routeTree.gen.ts
+dist-electron

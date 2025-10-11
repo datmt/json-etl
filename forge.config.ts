@@ -1,9 +1,6 @@
 import type { ForgeConfig } from "@electron-forge/shared-types";
 import { MakerSquirrel } from "@electron-forge/maker-squirrel";
 import { MakerZIP } from "@electron-forge/maker-zip";
-import { MakerDeb } from "@electron-forge/maker-deb";
-import { MakerRpm } from "@electron-forge/maker-rpm";
-import MakerAppImage from "electron-forge-maker-appimage";
 import { VitePlugin } from "@electron-forge/plugin-vite";
 import { FusesPlugin } from "@electron-forge/plugin-fuses";
 import { FuseV1Options, FuseVersion } from "@electron/fuses";
@@ -22,24 +19,6 @@ const config: ForgeConfig = {
     }),
     // macOS (ZIP for portable)
     new MakerZIP({}, ["darwin"]),
-    // Linux (AppImage - universal across all distributions)
-    new MakerAppImage({
-      name: "json-etl",
-    }),
-    // Linux (Deb for Ubuntu/Debian)
-    new MakerDeb({
-      options: {
-        name: "json-etl",
-        icon: "./assets/icon.png",
-      },
-    }),
-    // Linux (RPM for RedHat/Fedora)
-    new MakerRpm({
-      options: {
-        name: "json-etl",
-        icon: "./assets/icon.png",
-      },
-    }),
   ],
   plugins: [
     new VitePlugin({
