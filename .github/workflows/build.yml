@@ -97,13 +97,32 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           path: artifacts/
+          merge-multiple: true
 
       - name: Display structure of downloaded files
-        run: ls -la artifacts/
+        run: |
+          echo "=== Artifacts directory structure ==="
+          if [ -d "artifacts" ]; then
+            ls -la artifacts/
+            echo ""
+            echo "=== Full recursive structure ==="
+            find artifacts -type f -name "*" | head -20
+          else
+            echo "❌ artifacts directory not found!"
+            echo "=== Current directory contents ==="
+            ls -la
+          fi
 
       - name: Extract and organize artifacts
         run: |
           mkdir -p dist
+
+          echo "=== Starting artifact extraction ==="
+          if [ ! -d "artifacts" ]; then
+            echo "❌ artifacts directory not found, checking current directory"
+            find . -name "*.exe" -o -name "*.deb" -o -name "*.rpm" -o -name "*.AppImage" -o -name "*.zip" -o -name "*.dmg" | head -10
+            exit 1
+          fi
 
           echo "=== All artifacts structure ==="
           find artifacts -type f -name "*" | head -20
